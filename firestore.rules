@@ -1,0 +1,270 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9_\\-]+$') && id.size() > 0 && id.size() <= 128;
+    }
+
+    function isValidAscensionClaim(data, userId, topicId) {
+      return data.keys().hasAll(['id', 'userId', 'topicId', 'area', 'tier', 'rpAwarded', 'completedAt', 'updatedAt', 'isDeleted', 'version']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'topicId', 'area', 'tier', 'rpAwarded', 'completedAt',
+          'updatedAt', 'serverUpdatedAt', 'initialTier', 'upgradeCount',
+          'verificationMode', 'verificationSource', 'gateId', 'bestGateScore',
+          'gateClearedAt', 'note', 'isDeleted', 'version'
+        ]) &&
+        data.id is string &&
+        data.id.size() > 0 &&
+        data.id.size() <= 128 &&
+        data.userId == userId &&
+        data.topicId == topicId &&
+        data.area in ['MSTE', 'PSAD', 'HPGE'] &&
+        data.tier in ['basic', 'intermediate', 'advanced'] &&
+        ((data.tier == 'basic' && data.rpAwarded == 10) ||
+         (data.tier == 'intermediate' && data.rpAwarded == 20) ||
+         (data.tier == 'advanced' && data.rpAwarded == 30)) &&
+        data.completedAt is number &&
+        data.updatedAt is number &&
+        data.isDeleted is bool &&
+        data.version is int &&
+        data.version >= 1 &&
+        (!('verificationSource' in data) || data.verificationSource == null || data.verificationSource in ['manual', 'practice-gate', 'red-gate']) &&
+        (!('gateId' in data) || data.gateId == null || (data.gateId is string && data.gateId.size() <= 128)) &&
+        (!('bestGateScore' in data) || data.bestGateScore == null || (data.bestGateScore is number && data.bestGateScore >= 0 && data.bestGateScore <= 100)) &&
+        (!('gateClearedAt' in data) || data.gateClearedAt == null || (data.gateClearedAt is number && data.gateClearedAt >= 0)) &&
+        (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 600));
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUserPresence(data, userId) {
+      return data.keys().hasAll(['uid', 'nickname', 'isOnline', 'isStudying', 'lastSeen', 'updatedAt']) &&
+        data.keys().size() <= 25 &&
+        data.uid == userId &&
+        data.nickname is string && data.nickname.size() > 0 && data.nickname.size() <= 80 &&
+        data.isOnline is bool &&
+        data.isStudying is bool &&
+        data.lastSeen is number &&
+        data.updatedAt is number &&
+        isOptionalString(data, 'displayName', 120) &&
+        (!('email' in data) || data.email == null) &&
+        isOptionalString(data, 'photoURL', 500) &&
+        isOptionalString(data, 'avatarId', 80) &&
+        isOptionalString(data, 'studyArea', 40) &&
+        (!('streakDays' in data) || (data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 10000)) &&
+        isOptionalString(data, 'sessionTitle', 120) &&
+        isOptionalString(data, 'currentShift', 80) &&
+        (!('remainingMinutes' in data) || data.remainingMinutes == null || (data.remainingMinutes is number && data.remainingMinutes >= 0 && data.remainingMinutes <= 1440)) &&
+        isOptionalString(data, 'petSpecies', 40) &&
+        isOptionalString(data, 'customStatus', 140) &&
+        (!('kudosReceived' in data) || (data.kudosReceived is number && data.kudosReceived >= 0 && data.kudosReceived <= 1000000)) &&
+        isOptionalString(data, 'ascensionRankId', 40) &&
+        isOptionalString(data, 'ascensionTitle', 80);
+    }
+
+    function isValidStudyHallKudo(data, kudoId) {
+      return data.keys().hasAll(['id', 'fromUid', 'fromNickname', 'toUid', 'type', 'timestamp']) &&
+        data.keys().hasOnly(['id', 'fromUid', 'fromNickname', 'toUid', 'type', 'timestamp']) &&
+        data.id == kudoId &&
+        data.fromUid == request.auth.uid &&
+        data.fromNickname is string && data.fromNickname.size() > 0 && data.fromNickname.size() <= 80 &&
+        data.toUid is string && data.toUid.size() > 0 && data.toUid.size() <= 128 &&
+        data.type in ['fistbump', 'coffee', 'hardhat', 'calc', 'fire'] &&
+        data.timestamp is number;
+    }
+
+    function isValidStudyHallPledge(data, pledgeId) {
+      return data.keys().hasAll(['id', 'uid', 'nickname', 'text', 'area', 'targetMinutes', 'createdAt']) &&
+        data.keys().size() <= 20 &&
+        data.id == pledgeId &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
+        data.nickname is string && data.nickname.size() > 0 && data.nickname.size() <= 80 &&
+        isOptionalString(data, 'avatarId', 80) &&
+        data.text is string && data.text.size() > 0 && data.text.size() <= 500 &&
+        data.area is string && data.area.size() > 0 && data.area.size() <= 40 &&
+        data.targetMinutes is number && data.targetMinutes >= 1 && data.targetMinutes <= 720 &&
+        data.createdAt is number &&
+        (!('likes' in data) || (data.likes is number && data.likes >= 0 && data.likes <= 1000000)) &&
+        (!('likedBy' in data) || (data.likedBy is list && data.likedBy.size() <= 5000)) &&
+        (!('isCompleted' in data) || data.isCompleted is bool) &&
+        (!('completedAt' in data) || data.completedAt == null || data.completedAt is number) &&
+        (!('updatedAt' in data) || data.updatedAt is number) &&
+        (!('isDeleted' in data) || data.isDeleted is bool);
+    }
+
+    function isValidForumThread(data, threadId) {
+      return data.keys().hasAll(['id', 'authorUid', 'authorNickname', 'title', 'content', 'category', 'createdAt', 'updatedAt', 'likes', 'likedBy', 'replyCount']) &&
+        data.keys().size() <= 20 &&
+        data.id == threadId &&
+        data.authorUid is string && data.authorUid.size() > 0 && data.authorUid.size() <= 128 &&
+        data.authorNickname is string && data.authorNickname.size() > 0 && data.authorNickname.size() <= 80 &&
+        isOptionalString(data, 'authorAvatarId', 80) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.content is string && data.content.size() > 0 && data.content.size() <= 5000 &&
+        data.category is string && data.category.size() > 0 && data.category.size() <= 40 &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 10)) &&
+        data.createdAt is number &&
+        data.updatedAt is number &&
+        data.likes is int && data.likes >= 0 &&
+        data.likedBy is list && data.likedBy.size() <= 5000 &&
+        data.replyCount is int && data.replyCount >= 0 &&
+        (!('isPinned' in data) || data.isPinned is bool);
+    }
+
+    function isValidForumReply(data, threadId, replyId) {
+      return data.keys().hasAll(['id', 'threadId', 'authorUid', 'authorNickname', 'content', 'createdAt', 'likes', 'likedBy']) &&
+        data.keys().hasOnly(['id', 'threadId', 'authorUid', 'authorNickname', 'authorAvatarId', 'content', 'createdAt', 'likes', 'likedBy']) &&
+        data.id == replyId &&
+        data.threadId == threadId &&
+        data.authorUid == request.auth.uid &&
+        data.authorNickname is string && data.authorNickname.size() > 0 && data.authorNickname.size() <= 80 &&
+        isOptionalString(data, 'authorAvatarId', 80) &&
+        data.content is string && data.content.size() > 0 && data.content.size() <= 3000 &&
+        data.createdAt is number &&
+        data.likes is int && data.likes >= 0 &&
+        data.likedBy is list && data.likedBy.size() <= 5000;
+    }
+
+    // Strict User Data Isolation for Root Profile & Synced Data
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidId(userId);
+      allow delete: if false;
+
+      // Isolated Ascension Topic Claims Subcollection (supports delta upgrades up to 30 RP & soft tombstones)
+      match /ascension_claims/{topicId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(topicId) &&
+          isValidAscensionClaim(request.resource.data, userId, topicId);
+        allow update: if isOwner(userId) &&
+          isValidId(topicId) &&
+          isValidAscensionClaim(request.resource.data, userId, topicId) &&
+          request.resource.data.rpAwarded >= resource.data.rpAwarded &&
+          request.resource.data.rpAwarded <= 30;
+        allow delete: if false;
+      }
+    }
+
+    // Virtual Study Hall Presence (public reads for Board Hub, strict owner-only writes)
+    match /users_presence/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserPresence(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUserPresence(request.resource.data, userId);
+      allow delete: if false;
+    }
+
+    // Virtual Study Hall Kudos (public reads, authenticated sender-verified append-only creates)
+    match /study_hall_kudos/{kudoId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidId(kudoId) && isValidStudyHallKudo(request.resource.data, kudoId);
+      allow update, delete: if false;
+    }
+
+    // Virtual Study Hall Pledges (public reads, authenticated owner-only create/update/delete)
+    match /study_hall_pledges/{pledgeId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+        isValidId(pledgeId) &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidStudyHallPledge(request.resource.data, pledgeId);
+      allow update: if isAuthenticated() &&
+        isValidId(pledgeId) &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        isValidStudyHallPledge(request.resource.data, pledgeId);
+      allow delete: if isAuthenticated() &&
+        isValidId(pledgeId) &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    // Virtual Study Hall Forum Threads & Replies
+    match /study_hall_threads/{threadId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+        isValidId(threadId) &&
+        request.resource.data.authorUid == request.auth.uid &&
+        isValidForumThread(request.resource.data, threadId);
+      allow update: if isAuthenticated() &&
+        isValidId(threadId) &&
+        request.resource.data.authorUid == resource.data.authorUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        isValidForumThread(request.resource.data, threadId) &&
+        (
+          resource.data.authorUid == request.auth.uid ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likes']) &&
+            request.resource.data.likes == request.resource.data.likedBy.size()
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount', 'updatedAt']) &&
+            request.resource.data.replyCount >= resource.data.replyCount &&
+            request.resource.data.replyCount <= resource.data.replyCount + 1
+          )
+        );
+      allow delete: if isAuthenticated() &&
+        isValidId(threadId) &&
+        resource.data.authorUid == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow read: if true;
+        allow create: if isAuthenticated() &&
+          isValidId(threadId) &&
+          isValidId(replyId) &&
+          isValidForumReply(request.resource.data, threadId, replyId);
+        allow update: if isAuthenticated() &&
+          isValidId(threadId) &&
+          isValidId(replyId) &&
+          resource.data.authorUid == request.auth.uid &&
+          request.resource.data.authorUid == resource.data.authorUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          isValidForumReply(request.resource.data, threadId, replyId);
+        allow delete: if isAuthenticated() &&
+          isValidId(threadId) &&
+          isValidId(replyId) &&
+          resource.data.authorUid == request.auth.uid;
+      }
+    }
+
+    // Calendar Events (authenticated owner-only isolation)
+    match /calendar_events/{eventId} {
+      allow read: if isAuthenticated() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.userId == request.auth.uid
+      );
+      allow create: if isAuthenticated() &&
+        isValidId(eventId) &&
+        (
+          request.resource.data.uid == request.auth.uid ||
+          request.resource.data.userId == request.auth.uid
+        );
+      allow update: if isAuthenticated() &&
+        isValidId(eventId) &&
+        (resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid) &&
+        (request.resource.data.uid == request.auth.uid || request.resource.data.userId == request.auth.uid);
+      allow delete: if isAuthenticated() &&
+        isValidId(eventId) &&
+        (resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid);
+    }
+
+    match /test/connection {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

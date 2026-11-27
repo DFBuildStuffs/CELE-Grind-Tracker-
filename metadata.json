@@ -1,0 +1,8 @@
+{
+  "name": "CELE Grind Tracker",
+  "description": "Comprehensive Civil Engineering Licensure Examination (CELE) review companion created by DFBuildsStuffs featuring official syllabus and topic tracker matrix, background study timers, ambient focus sounds, progress dashboard, Gradebook, review calendar, 200-day streak tracker, CELE calculator, and 120 Biblical verses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

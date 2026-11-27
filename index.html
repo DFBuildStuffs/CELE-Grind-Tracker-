@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CELE Grind Tracker</title>
+    <meta name="description" content="Comprehensive Civil Engineering Licensure Examination (CELE) review companion created by DFBuildsStuffs featuring official syllabus and topic tracker matrix, background study timers, ambient focus sounds, progress dashboard, Gradebook, review calendar, 200-day streak tracker, CELE calculator, and 120 Biblical verses." />
+    <meta property="og:title" content="CELE Grind Tracker" />
+    <meta property="og:description" content="Comprehensive Civil Engineering Licensure Examination (CELE) review companion created by DFBuildsStuffs featuring official syllabus and topic tracker matrix, background study timers, ambient focus sounds, progress dashboard, Gradebook, review calendar, 200-day streak tracker, CELE calculator, and 120 Biblical verses." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="apple-touch-icon" href="/assets/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGExxAU4Vm5HtQPsZOr89W5Pqq6Le7" crossorigin="anonymous">
+    <meta name="color-scheme" content="dark light" />
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0c0c0e" id="cele-theme-color-meta">
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('cele_grinder_profile');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var theme = parsed && parsed.theme ? parsed.theme : 'dark';
+          var valid = ['dark', 'light', 'system-blue', 'shadow-monarch', 'red-gate', 'retro-arcade', 'retro-gameboy', 'retro-synthwave'];
+          if (valid.indexOf(theme) === -1) theme = 'dark';
+          var root = document.documentElement;
+          var isLight = theme === 'light';
+          var isSolo = theme === 'system-blue' || theme === 'shadow-monarch' || theme === 'red-gate';
+          var isRetro = theme === 'retro-arcade' || theme === 'retro-gameboy' || theme === 'retro-synthwave';
+          var bgMap = {
+            'light': '#f7f4ed',
+            'dark': '#0c0c0e',
+            'system-blue': '#050a14',
+            'shadow-monarch': '#06040f',
+            'red-gate': '#0c0407',
+            'retro-arcade': '#090818',
+            'retro-gameboy': '#0b140d',
+            'retro-synthwave': '#12071d'
+          };
+          var fgMap = {
+            'light': '#28231d',
+            'dark': '#f4f4f5',
+            'system-blue': '#ecf6ff',
+            'shadow-monarch': '#f2edff',
+            'red-gate': '#fff0f3',
+            'retro-arcade': '#f3f4ff',
+            'retro-gameboy': '#ecfccb',
+            'retro-synthwave': '#fdf2f8'
+          };
+          root.classList.remove(
+            'theme-light', 'dark', 'theme-solo', 'theme-system-blue', 'theme-shadow-monarch', 'theme-red-gate',
+            'theme-retro', 'theme-retro-arcade', 'theme-retro-gameboy', 'theme-retro-synthwave'
+          );
+          if (isLight) {
+            root.classList.add('theme-light');
+          } else if (isSolo) {
+            root.classList.add('dark', 'theme-solo', 'theme-' + theme);
+          } else if (isRetro) {
+            root.classList.add('dark', 'theme-retro', 'theme-' + theme);
+          } else {
+            root.classList.add('dark');
+          }
+          root.setAttribute('data-theme', theme);
+          root.style.colorScheme = isLight ? 'light' : 'dark';
+          root.style.backgroundColor = bgMap[theme];
+          root.style.color = fgMap[theme];
+          var csMeta = document.querySelector('meta[name="color-scheme"]');
+          if (csMeta) csMeta.setAttribute('content', isLight ? 'light' : 'dark');
+          var tcMeta = document.getElementById('cele-theme-color-meta');
+          if (tcMeta) tcMeta.setAttribute('content', bgMap[theme]);
+        } catch (e) {}
+      })();
+      if ('serviceWorker' in navigator) {
+        // Automatically purge any stale caches from previous SW builds
+        if ('caches' in window) {
+          caches.keys().then((names) => {
+            for (const name of names) {
+              if (name !== 'cele-grind-v6') {
+                caches.delete(name);
+              }
+            }
+          });
+        }
+        const registerSW = () => {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .then((reg) => {
+              if (reg.waiting) {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              }
+            })
+            .catch(() => {});
+        };
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+          registerSW();
+        } else {
+          window.addEventListener('DOMContentLoaded', registerSW);
+        }
+      }
+    </script>
+  </head>
+  <body class="font-sans antialiased selection:bg-amber-500 selection:text-black min-h-screen">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

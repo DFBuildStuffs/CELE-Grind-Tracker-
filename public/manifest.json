@@ -1,0 +1,17 @@
+{
+  "name": "CELE Grind Tracker",
+  "short_name": "CELE Grind",
+  "description": "Comprehensive Civil Engineering Licensure Examination (CELE) review companion with background study timers, ambient sounds, progress dashboard, AI mentor, and CELE calculator.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0c0e",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

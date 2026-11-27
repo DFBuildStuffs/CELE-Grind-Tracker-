@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserRoot": {
+      "title": "UserRoot",
+      "description": "Root user document isolating study logs, scores, profile, streak, and Ascension metadata per authenticated user",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "email": {
+          "type": "string",
+          "description": "Owner email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Owner display name"
+        },
+        "lastSyncedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds of last sync"
+        },
+        "lastSyncClientId": {
+          "type": "string",
+          "description": "Ephemeral tab/client identifier for self-echo suppression"
+        },
+        "gateKeys": {
+          "type": "array",
+          "description": "Lightweight Ascension Gate Quest metadata synced across devices (excluding local PDF blobs)"
+        },
+        "gateTimerSeconds": {
+          "type": "number",
+          "description": "Cumulative Ascension Gate timer seconds synced across devices"
+        }
+      },
+      "required": ["uid"]
+    },
+    "AscensionClaim": {
+      "title": "AscensionClaim",
+      "description": "Isolated per-topic Ascension challenge claim document under users/{userId}/ascension_claims/{topicId}",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Canonical topic claim ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Canonical CELE Ascension topic identifier"
+        },
+        "area": {
+          "type": "string",
+          "enum": ["MSTE", "PSAD", "HPGE"],
+          "description": "CELE subject area"
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["basic", "intermediate", "advanced"],
+          "description": "Highest claimed challenge tier"
+        },
+        "rpAwarded": {
+          "type": "number",
+          "description": "Verified RP awarded (10, 20, or 30 max)"
+        },
+        "completedAt": {
+          "type": "number",
+          "description": "Initial completion epoch milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Latest client update epoch milliseconds"
+        },
+        "initialTier": {
+          "type": "string",
+          "enum": ["basic", "intermediate", "advanced"],
+          "description": "Tier originally cleared before delta upgrades"
+        },
+        "upgradeCount": {
+          "type": "number",
+          "description": "Count of tier upgrades applied"
+        },
+        "verificationSource": {
+          "type": "string",
+          "enum": ["manual", "practice-gate", "red-gate"],
+          "description": "Provenance of claim verification (manual self-check, Practice Raid, or Red Gate simulation)"
+        },
+        "gateId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional Gate Key identifier that earned or upgraded this topic claim"
+        },
+        "bestGateScore": {
+          "type": "number",
+          "description": "Highest Gate Exam accuracy percentage achieved (0 to 100)"
+        },
+        "gateClearedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds of latest Gate Exam clear on this topic"
+        },
+        "isDeleted": {
+          "type": "boolean",
+          "description": "Tombstone flag for soft deletion"
+        },
+        "version": {
+          "type": "number",
+          "description": "Monotonic sync version counter"
+        }
+      },
+      "required": ["id", "userId", "topicId", "area", "tier", "rpAwarded", "completedAt", "updatedAt", "isDeleted", "version"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Scheduled study calendar event with background FCM notification metadata",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "eventTime": { "type": "string" },
+        "notifyTime": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "notified": { "type": "boolean" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "category": { "type": "string" },
+        "priority": { "type": "string" },
+        "notes": { "type": "string" },
+        "completed": { "type": "boolean" }
+      },
+      "required": ["title", "eventTime", "notifyTime", "fcmToken", "notified"]
+    },
+    "UserPresence": {
+      "title": "UserPresence",
+      "description": "Real-time presence, session status, and Ascension badge for Virtual Study Hall",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "nickname": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "isOnline": { "type": "boolean" },
+        "lastSeen": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "ascensionRankId": { "type": "string" },
+        "ascensionTitle": { "type": "string" }
+      },
+      "required": ["uid", "isOnline", "lastSeen"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserRoot"
+      },
+      "description": "Per-user root workspace state and Ascension profile metadata"
+    },
+    "/users/{userId}/ascension_claims/{topicId}": {
+      "schema": {
+        "$ref": "#/entities/AscensionClaim"
+      },
+      "description": "Isolated per-topic Ascension reward claims supporting tier delta upgrades and tombstone sync"
+    },
+    "/calendar_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/CalendarEvent"
+      },
+      "description": "Collection of scheduled calendar events and notification dispatch state"
+    },
+    "/users_presence/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserPresence"
+      },
+      "description": "Collection of logged-in user presences and online/offline status"
+    }
+  }
+}
